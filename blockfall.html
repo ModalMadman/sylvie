@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-blockfall">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Blockfall</title>
+<style>
+/* Layout idea: a blueprint sheet. The well is drawn as a ruled plan, blocks are chalk outlines with a solid core. One column, title block on top, controls at thumb height. Single theme by choice. */
+:root{
+  --sheet:var(--x-173a6b,#173a6b);
+  --sheet-deep:var(--x-102b52,#102b52);
+  --line:var(--x-e8f1ff,#e8f1ff);
+  --faint:rgba(232,241,255,.14);
+  --muted:var(--x-9db6da,#9db6da);
+  --chalk:var(--x-ffd866,#ffd866);
+  --display:"Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --mono:"DM Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--sheet);color:var(--line);font-family:var(--mono);font-size:13px;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;overflow:hidden;
+}
+.app{height:100%;max-width:520px;margin:0 auto;padding:10px 16px 12px;display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;letter-spacing:.04em;text-transform:uppercase}
+.pause{
+  font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--line);background:transparent;
+  border:1.5px solid var(--line);border-radius:3px;padding:8px 12px;min-height:38px;cursor:pointer;
+}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr auto;border:1.5px solid var(--line);border-radius:3px}
+.stats > div{padding:6px 10px;border-left:1px solid var(--faint);min-width:0}
+.stats > div:first-child{border-left:0}
+.k{color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.v{font-family:var(--display);font-weight:700;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.next{display:flex;flex-direction:column;align-items:flex-start}
+.next canvas{display:block;margin-top:2px}
+.wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+.well{position:relative;border:1.5px solid var(--line);background:var(--sheet-deep);line-height:0}
+.well canvas{display:block;touch-action:none}
+.over{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  background:rgba(16,43,82,.82);line-height:1.3;text-align:center;padding:16px;
+}
+.over[hidden]{display:none}
+.over h2{font-family:var(--display);font-weight:800;font-size:34px;letter-spacing:.04em;text-transform:uppercase;line-height:1}
+.over p{color:var(--muted);font-size:12px;max-width:22ch}
+.over button{
+  font:500 14px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--sheet-deep);background:var(--chalk);
+  border:0;border-radius:3px;padding:12px 20px;min-height:46px;cursor:pointer;
+}
+.over .ghost{background:transparent;color:var(--line);border:1.5px solid var(--line)}
+.over .ghost[hidden]{display:none}
+.hbtns{display:flex;gap:8px}
+.banner{
+  position:absolute;left:0;right:0;top:32%;text-align:center;pointer-events:none;opacity:0;line-height:1;
+  font-family:var(--display);font-weight:800;font-size:40px;letter-spacing:.04em;text-transform:uppercase;color:var(--line);
+  text-shadow:0 2px 0 var(--sheet-deep);
+}
+.banner small{display:block;margin-top:6px;font:500 14px var(--mono);letter-spacing:.08em}
+.banner.big{font-size:58px;color:var(--chalk)}
+.banner.go{animation:bannerpop 1.1s ease-out forwards}
+@keyframes bannerpop{
+  0%{opacity:0;transform:scale(.6)}
+  14%{opacity:1;transform:scale(1.12)}
+  28%{transform:scale(1)}
+  75%{opacity:1;transform:translateY(0)}
+  100%{opacity:0;transform:translateY(-24px)}
+}
+.well.slam{animation:slam .16s ease-out}
+@keyframes slam{0%{transform:translateY(0)}35%{transform:translateY(4px)}100%{transform:translateY(0)}}
+.well.quad{animation:quad .6s ease-out}
+@keyframes quad{
+  0%{transform:translateX(0);box-shadow:0 0 0 0 var(--chalk);border-color:var(--chalk)}
+  12%{transform:translateX(-5px)}
+  24%{transform:translateX(5px)}
+  36%{transform:translateX(-3px);box-shadow:0 0 0 7px var(--chalk)}
+  48%{transform:translateX(3px)}
+  60%{transform:translateX(0)}
+  100%{box-shadow:0 0 0 0 transparent;border-color:var(--line)}
+}
+@media (prefers-reduced-motion:reduce){
+  .well.quad,.well.slam{animation:none}
+  .banner.go{animation:bannerfade 1.1s linear forwards}
+  @keyframes bannerfade{0%{opacity:1}75%{opacity:1}100%{opacity:0}}
+}
+.pad{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1.3fr;gap:8px}
+.pad button{
+  font:500 22px var(--mono);color:var(--line);background:transparent;border:1.5px solid var(--line);border-radius:6px;
+  min-height:54px;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:none;
+}
+.pad button.word{font-size:13px;letter-spacing:.08em;text-transform:uppercase;background:var(--line);color:var(--sheet-deep)}
+.pad button:active{background:var(--faint)}
+.pad button.word:active{background:var(--chalk)}
+.help{color:var(--muted);font-size:11px;text-align:center;line-height:1.4}
+button:focus-visible{outline:2.5px solid var(--chalk);outline-offset:2px}
+@media (max-height:640px){ .help{display:none} h1{font-size:24px} .pad button{min-height:46px} }
+</style>
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+<script>
+/* Keeps the game in progress when the game or the app is closed. */
+{let take=null;const K='blockfall-now';
+try{const L=localStorage,g=k=>L.getItem(k),p=(k,v)=>v===null?L.removeItem(k):L.setItem(k,v),sw={2:3,3:2},re=s=>{if(!s)return null;const d=JSON.parse(s);if(sw[d.lv])d.lv=sw[d.lv];return JSON.stringify(d)};
+if(!g('blockfall-ord')){p('blockfall-ord','18');if(g('blockfall-lv')){p(K,re(g(K)));const a=re(g(K+'-2')),b=re(g(K+'-3'));p(K+'-2',b);p(K+'-3',a);const l=g('blockfall-lv');if(sw[l])p('blockfall-lv',String(sw[l]))}}}catch(e){}
+const keep=()=>{try{if(take)localStorage.setItem(K,JSON.stringify(take()))}catch(e){}};
+addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()});
+window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){}start(d)}}}}
+</script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Blockfall</h1>
+    <div class="hbtns">
+      <button class="pause" id="reset" type="button" data-rail="rare">Reset</button>
+      <button class="pause" id="pause" type="button" data-rail="rare">Pause</button>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div><div class="k">Score</div><div class="v" id="score">0</div></div>
+    <div><div class="k">Lines</div><div class="v" id="lines">0</div></div>
+    <div id="lvb" role="button" tabindex="0"><div class="k" id="lvk"></div><div class="v" id="level">1</div><div class="ch" id="lvc"></div></div>
+    <div class="next"><div class="k">Next</div><canvas id="next" width="64" height="36" aria-label="Next piece"></canvas></div>
+  </div>
+
+  <div class="wrap" id="wrap">
+    <div class="well" id="well">
+      <canvas id="board" aria-label="Playing field"></canvas>
+      <div class="banner" id="banner" aria-live="polite"></div>
+      <div class="over" id="over">
+        <h2 id="over-title">Blockfall</h2>
+        <p id="over-text">Fill a row to clear it. The stack must not reach the top.</p>
+        <button type="button" id="over-btn">Start</button>
+        <button type="button" id="over-btn2" class="ghost" hidden>Keep playing</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" id="pad">
+    <button type="button" id="b-left" data-act="left" data-rail="often" aria-label="Move left">←</button>
+    <button type="button" id="b-right" data-act="right" data-rail="often" aria-label="Move right">→</button>
+    <button type="button" id="b-rot" data-act="rot" data-rail="often" aria-label="Rotate">↻</button>
+    <button type="button" id="b-down" data-act="down" aria-label="Move down">↓</button>
+    <button type="button" id="b-drop" data-act="drop" data-rail="often" data-rail-main class="word">Drop</button>
+  </div>
+  <div id="lvs" hidden><div id="lvx"><h2 id="lvh"></h2><div id="lvl"></div><button type="button" id="lvo"></button></div></div>
+  <p class="help">On the board: tap to rotate, drag to move, throw down to drop. A hard throw slams it home.</p>
+</div>
+
+<script>
+(function(){
+  var EASY = !!(window.KIT && KIT.easy), lastTap = 0, lastAct = '';
+  var COLS = 10, ROWS = 20;
+  var SHAPES = [
+    [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+    [[1,1],[1,1]],
+    [[0,1,0],[1,1,1],[0,0,0]],
+    [[0,1,1],[1,1,0],[0,0,0]],
+    [[1,1,0],[0,1,1],[0,0,0]],
+    [[1,0,0],[1,1,1],[0,0,0]],
+    [[0,0,1],[1,1,1],[0,0,0]]
+  ];
+  var BLOCKS = ['#7fd3c6','#ffcc00','#fffdf6','#8fce5a','#5fa8ee','#f59a3e','#b79cf0'], COLOURS = BLOCKS.slice();   // each block's own name, so a person's sheet can recolour it: --b1 to --b7
+  function tint(){ var st = getComputedStyle(document.documentElement); COLOURS = BLOCKS.map(function(c, i){ return st.getPropertyValue('--b' + (i + 1)).trim() || c; }); shownNext = -1; if (S){ paint(); paintNext(); } }
+
+  var $ = function(id){ return document.getElementById(id); };
+  var canvas = $('board'), ctx = canvas.getContext('2d');
+  var nextC = $('next'), nctx = nextC.getContext('2d');
+  var wrapEl = $('wrap');
+  var cell = 20, dpr = 1, nextK = 1;
+  var held = null;   // easy touch: the finger holding the piece
+  var S, last = 0, fx = null, confirmReset = false, thrown = null;
+  // ---------- levels ----------
+  // 1 already turned, do not fall. 2 already turned, fall slowly. 3 she turns them, do not fall. 4 she turns them, fall slowly. 5 the ordinary game.
+  // In 1 to 4: S.quick the piece is on its way down after the big button, S.land it has landed but does not stick yet, S.stop she stopped it in the air,
+  // S.plan the pieces that fill the board exactly, S.warm how many little boards have been done, S.aim the squares to light up.
+  var fr = !window.KIT || KIT.lang !== 'en', SLOW = EASY ? 1700 : 1100, QUICK = 32, lv = 5, qAcc = 0, landT = 0, mainT = 0;
+  var T = fr ? { drop: 'Drop', sure: window.KIT && KIT.who.m ? 'Sûr ?' : 'Sûre ?', stop: 'Arrête', go: 'Continue', ok: 'C’est beau', level: 'Niveau', change: 'Autre niveau', pick: 'Choisis ton niveau', back: 'Retourne au jeu',
+      still: 'Tu peux encore la bouger, {toi}.', again: 'Regarde encore, tu vas le trouver.',
+      lv: [['Les pièces sont déjà tournées.', 'Elles tombent pas.'], ['Tu tournes les pièces.', 'Elles tombent pas.'], ['Les pièces sont déjà tournées.', 'Elles tombent lentement.'], ['Tu tournes les pièces.', 'Elles tombent lentement.'], ['Tu tournes les pièces.', 'Elles tombent de plus en plus vite.']] }
+    : { drop: 'Drop', sure: 'Sure?', stop: 'Stop', go: 'Go on', ok: 'Looks good', level: 'Level', change: 'Change', pick: 'Choose your level', back: 'Back to the game',
+      still: 'You can still move it.', again: 'Look again, you will find it.',
+      lv: [['The pieces are already turned.', 'They do not fall.'], ['You turn the pieces.', 'They do not fall.'], ['The pieces are already turned.', 'They fall slowly.'], ['You turn the pieces.', 'They fall slowly.'], ['You turn the pieces.', 'They fall faster and faster.']] };
+  function known(){ try { return !!localStorage.getItem('blockfall-su'); } catch (e) { return false; } }   // the lesson is done
+  function calm(){ return lv < 5; }
+  function falls(){ return lv === 3 || lv === 4; }
+  function turned(){ return lv === 1 || lv === 3; }
+
+  function emptyBoard(){
+    var b = [];
+    for (var y = 0; y < ROWS; y++){ var r = []; for (var x = 0; x < COLS; x++) r.push(0); b.push(r); }
+    return b;
+  }
+  function fresh(){
+    var s = {board:emptyBoard(), bag:[], cur:null, next:0, score:0, lines:0, level:1, lv:lv, land:false, quick:false, stop:false, wait:0, plan:[], warm:lv !== 1 ? 9 : known() ? 1 : 0, aim:null, less:0,
+             started:false, paused:false, over:false, dropAcc:0, lockAcc:0, resets:0};
+    S = s; s.next = draw7(); if (calm()) mend(); spawn();
+    return s;
+  }
+  function draw7(){
+    if (!S.bag.length){
+      var b = [0,1,2,3,4,5,6];
+      for (var i = b.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = b[i]; b[i] = b[j]; b[j] = t; }
+      S.bag = b;
+    }
+    return S.bag.pop();
+  }
+  function copy(m){ return m.map(function(r){ return r.slice(); }); }
+  function rotate(m){
+    var n = m.length, r = [];
+    for (var y = 0; y < n; y++){ r.push([]); for (var x = 0; x < n; x++) r[y].push(0); }
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) r[n - 1 - x][y] = m[y][x];
+    return r;
+  }
+  function hits(m, px, py){
+    for (var y = 0; y < m.length; y++) for (var x = 0; x < m.length; x++){
+      if (!m[y][x]) continue;
+      var bx = px + x, by = py + y;
+      if (bx < 0 || bx >= COLS || by >= ROWS) return true;
+      if (by >= 0 && S.board[by][bx]) return true;
+    }
+    return false;
+  }
+  // every way to turn a piece, each once
+  function ways(t){
+    var out = [], seen = {}, m = copy(SHAPES[t]);
+    for (var i = 0; i < 4; i++){ var k = cells(m).map(function(c){ return c.join(); }); var a = trim(m), key = a.join(';'); if (!seen[key]){ seen[key] = 1; out.push(m); } m = rotate(m); }
+    return out;
+  }
+  function cells(m){ var o = []; for (var y = 0; y < m.length; y++) for (var x = 0; x < m.length; x++) if (m[y][x]) o.push([x, y]); return o; }
+  function trim(m){ var c = cells(m), x0 = Math.min.apply(0, c.map(function(p){ return p[0]; })), y0 = Math.min.apply(0, c.map(function(p){ return p[1]; })); return c.map(function(p){ return (p[0] - x0) + ',' + (p[1] - y0); }); }
+  function rnd(n){ return Math.floor(Math.random() * n); }
+  // Something to fix: rows that are full except for the exact shape of one or more pieces. The last piece taken out goes back in first.
+  function mess(rows, n, set){
+    for (var tries = 0; tries < 400; tries++){
+      var g = emptyBoard(), plan = [], x, y, ok = true;
+      for (y = ROWS - rows; y < ROWS; y++) for (x = 0; x < COLS; x++) g[y][x] = 9;
+      for (var k = 0; k < n && ok; k++){
+        var fit = [];
+        (set || [0,1,2,3,4,5,6]).forEach(function(t){ ways(t).forEach(function(m){
+          var c = cells(m);
+          for (var px = -2; px < COLS; px++) for (var py = ROWS - rows - 3; py < ROWS; py++){
+            if (c.some(function(p){ var X = px + p[0], Y = py + p[1]; return X < 0 || X >= COLS || Y >= ROWS || Y < 0 || !g[Y][X]; })) continue;
+            // open to the sky, and something under it to rest on
+            if (c.some(function(p){ for (var Y = py + p[1] - 1; Y >= 0; Y--) if (g[Y][px + p[0]] && !c.some(function(q){ return q[0] === p[0] && py + q[1] === Y; })) return true; return false; })) continue;
+            var inside = function(X, Y){ return c.some(function(q){ return px + q[0] === X && py + q[1] === Y; }); };
+            if (!c.some(function(p){ var X = px + p[0], Y = py + p[1] + 1; return Y >= ROWS || (g[Y][X] && !inside(X, Y)); })) continue;
+            fit.push({t:t, m:copy(m), x:px, y:py});
+          }
+        }); });
+        if (!fit.length){ ok = false; break; }
+        var types = fit.map(function(f){ return f.t; }).filter(function(t, i, a){ return a.indexOf(t) === i; }), T0 = types[rnd(types.length)];
+        fit = fit.filter(function(f){ return f.t === T0; }); var f = fit[rnd(fit.length)];
+        cells(f.m).forEach(function(p){ g[f.y + p[1]][f.x + p[0]] = 0; }); plan.unshift(f);
+      }
+      if (!ok) continue;
+      for (y = ROWS - rows; y < ROWS; y++) if (g[y].every(Boolean)) ok = false;
+      if (!ok) continue;
+      // colours in little groups, never in the colour of the piece that comes
+      for (y = ROWS - rows; y < ROWS; y++) for (x = 0; x < COLS; x++) if (g[y][x]){ var l = x && g[y][x - 1], u = g[y - 1][x]; g[y][x] = l && l < 9 && Math.random() < .55 ? l : u && u < 9 && Math.random() < .3 ? u : 1 + rnd(7); }
+      return {g:g, plan:plan};
+    }
+    return null;
+  }
+  // puts something to fix under what is left on the board
+  function mend(){
+    var w = S.warm, k = null, x, y;
+    if (w === 0){   // the lesson: a hole for the square piece, which lands beside it
+      k = {g:emptyBoard(), plan:[{t:1, m:copy(SHAPES[1]), x:6, y:ROWS - 2}]};
+      [[2,2,5,5,4,4,0,0,1,6],[6,6,7,4,4,3,0,0,1,1]].forEach(function(r, i){ k.g[ROWS - 2 + i] = r; });
+    }
+    else if (w === 1) k = mess(2, 1, [2, 5, 6]);
+    else if (w === 2) k = mess(3, 1, [2, 5, 6, 3, 4]);
+    if (!k) k = mess(w === 3 ? 2 : 2 + rnd(turned() ? 2 : 3), w === 3 ? 2 : 2 + rnd(2)) || mess(2, 1);
+    var h = 0; while (h < ROWS && k.g[ROWS - 1 - h].some(Boolean)) h++;
+    var bare = S.board.every(function(r){ return !r.some(Boolean); });
+    S.board = S.board.slice(h).concat(k.g.slice(ROWS - h));
+    S.plan = bare ? k.plan : [];   // something was left on top: the plan no longer holds
+  }
+  // where can this piece go, and how good is it: rows made, holes left under it, height
+  function best(t){
+    var top = null;
+    ways(t).forEach(function(m){ for (var x = -2; x < COLS; x++){
+      var y = -4; if (hits(m, x, y)) continue; while (!hits(m, x, y + 1)) y++;
+      var c = cells(m), full = 0, hole = 0, h = 0;
+      if (c.some(function(p){ return y + p[1] < 0; })) continue;
+      c.forEach(function(p){ S.board[y + p[1]][x + p[0]] = 8; });
+      c.forEach(function(p){ h += ROWS - (y + p[1]); for (var Y = y + p[1] + 1; Y < ROWS && !S.board[Y][x + p[0]]; Y++) hole++; });
+      for (var r = 0; r < ROWS; r++) if (S.board[r].every(Boolean)) full++;
+      c.forEach(function(p){ S.board[y + p[1]][x + p[0]] = 0; });
+      var v = full * 14 - hole * 9 - h * .9;
+      if (!top || v > top.v) top = {t:t, m:m, x:x, y:y, v:v};
+    } });
+    return top;
+  }
+  function choose(){
+    if (S.plan.length) return S.plan[0];
+    var all = [0,1,2,3,4,5,6].map(best).filter(Boolean).sort(function(a, b){ return b.v - a.v; });
+    if (!all.length) return {t:1, m:copy(SHAPES[1])};
+    all = all.filter(function(o){ return o.v > all[0].v - 9; }).slice(0, 3);
+    if (all.length > 1) all = all.filter(function(o){ return o.t !== S.was; });
+    return all[rnd(all.length)];
+  }
+  function say(t, key){ if (window.KIT) KIT.pat(t, key); }
+  function spawn(){
+    sure = false;
+    if (calm()) return give();
+    var t = S.next; S.next = draw7();
+    var m = copy(SHAPES[t]);
+    S.cur = {t:t, m:m, x:Math.floor((COLS - m.length) / 2), y:t === 0 ? -1 : 0};
+    S.dropAcc = 0; S.lockAcc = 0; S.resets = 0; thrown = null; held = null;
+    if (hits(m, S.cur.x, S.cur.y)){ S.over = true; saveBest(); if (window.KIT) KIT.fin(0); }
+  }
+  function give(){
+    var f = choose(), m = copy(turned() ? f.m : SHAPES[f.t]), y0 = Math.min.apply(0, cells(m).map(function(p){ return p[1]; }));
+    S.was = f.t; S.next = f.t; S.miss = 0;
+    S.cur = {t:f.t, m:m, x:S.warm === 0 ? 3 : Math.floor((COLS - m.length) / 2), y:1 - y0};
+    S.land = S.quick = S.stop = false; S.dropAcc = 0; qAcc = 0; thrown = null; held = null; mainT = Date.now();
+    // the lesson: this one comes down by itself, beside the hole
+    S.wait = S.warm === 0 ? 1100 : 0;
+    S.aim = S.warm < 2 && f.y != null ? cells(f.m).map(function(p){ return [f.x + p[0], f.y + p[1]]; }) : null;
+    if (hits(m, S.cur.x, S.cur.y)){ S.cur.y = -y0; if (hits(m, S.cur.x, S.cur.y)){ S.over = true; saveBest(); if (window.KIT) KIT.fin(0); } }
+  }
+  function rest(){ return hits(S.cur.m, S.cur.x, S.cur.y + 1); }
+  // down it goes, quickly but so that the eye can follow; it does not stick when it lands
+  function fall(){ S.stop = false; S.land = false; S.wait = 0; S.quick = true; qAcc = 0; if (rest()) landed(); }
+  function landed(){
+    S.quick = false; S.land = true; S.stop = false; landT = Date.now(); buzz(10);
+    if (S.warm === 0 || !S.told){ S.told = true; say(T.still, S.warm === 0 ? '' : 'bf-still'); }
+    label();
+  }
+  // the piece was moved while it lay there: it goes on down if there is nothing under it any more
+  function moved(){ if (calm() && S.land && !rest()) fall(); }
+  function would(){ var n = 0, c = S.cur; for (var y = 0; y < ROWS; y++){ var row = S.board[y].slice(); cells(c.m).forEach(function(p){ if (c.y + p[1] === y) row[c.x + p[0]] = 1; }); if (row.every(Boolean)) n++; } return n; }
+  // the big button of levels 1 to 4
+  function main(){
+    if (!live() || S.quick || S.wait) return;
+    var now = Date.now();
+    if (S.land){
+      if (now - landT < (EASY ? 1000 : 450) || (EASY && now - mainT < 700)) return;   // a second press by mistake does not stick it
+      mainT = now;
+      if (S.warm < 3 && !would()){   // a little board: in the wrong place it goes back up
+        var c = S.cur, f = S.plan[0]; S.land = false; S.miss = (S.miss || 0) + 1; c.y = 1 - Math.min.apply(0, cells(c.m).map(function(p){ return p[1]; }));
+        if (f) S.aim = cells(f.m).map(function(p){ return [f.x + p[0], f.y + p[1]]; });
+        say(T.again); label(); return;
+      }
+      stick(); return;
+    }
+    mainT = now;
+    if (!falls()){ if (ask()) return; fall(); } else { S.stop = !S.stop; S.dropAcc = 0; }
+    label();
+  }
+  function stick(){
+    var c = S.cur, f = S.plan[0], good = f && f.t === c.t && would() >= 0 && cells(c.m).map(function(p){ return (c.x + p[0]) + ',' + (c.y + p[1]); }).sort().join() === cells(f.m).map(function(p){ return (f.x + p[0]) + ',' + (f.y + p[1]); }).sort().join();
+    if (good){   // the rest of the plan moves down with the rows that go
+      S.plan.shift(); var gone = []; for (var y = 0; y < ROWS; y++){ var row = S.board[y].slice(); cells(c.m).forEach(function(p){ if (c.y + p[1] === y) row[c.x + p[0]] = 1; }); if (row.every(Boolean)) gone.push(y); }
+      S.plan.forEach(function(q){ var low = Math.max.apply(0, cells(q.m).map(function(p){ return q.y + p[1]; })); q.y += gone.filter(function(y){ return y > low; }).length; });
+    } else S.plan = [];
+    lock();
+  }
+  // with easy touch, Drop asks first: the first press only lights the place where the piece would go; anything else takes the question away
+  var sure = false;
+  function ask(){ if (!EASY || sure){ sure = false; return false; } sure = true; label(); return true; }
+  var wasLabel = '';
+  function label(){
+    var t = !calm() ? T.drop : S.land ? T.ok : falls() && !S.quick && !S.wait ? (S.stop ? T.go : T.stop) : T.drop, a = 0;
+    if (sure){ if (t === T.drop && live()) t = T.sure; else if (S.started) sure = false; }
+    if (t !== wasLabel){ wasLabel = t; $('b-drop').textContent = t; }
+    // the lesson lights the arrow that leads to the hole
+    if (calm() && S.started && S.warm < 3 && S.plan[0] && ((S.warm === 0 && S.land) || S.miss > 1)) a = Math.sign(S.plan[0].x - S.cur.x);
+    var dim = (!!a && S.warm === 0) || (EASY && calm() && S.land && Date.now() - landT < 1000); if ($('b-drop').disabled !== dim) $('b-drop').disabled = dim;   // the lesson: one thing to press at a time
+    $('b-left').classList.toggle('on', a < 0); $('b-right').classList.toggle('on', a > 0);
+  }
+  function live(){ return S.started && !S.paused && !S.over; }
+  function touched(){}
+
+  function move(dx){
+    if (!live()) return false;
+    if (hits(S.cur.m, S.cur.x + dx, S.cur.y)) return false;
+    if (S.quick || (calm() && S.wait)) return false;
+    S.cur.x += dx; touched(); moved(); return true;
+  }
+  function soft(){
+    if (!live()) return false;
+    if (hits(S.cur.m, S.cur.x, S.cur.y + 1))return false; // resting: wait for the beat, so the piece can still slide
+    if (S.quick || (calm() && S.wait)) return false;
+    S.cur.y++; if (!calm()) S.score += 1; S.dropAcc = 0; if (calm() && rest()) landed(); return true;
+  }
+  function turn(){
+    if (!live() || S.cur.t === 1 || (calm() && (turned() || S.quick))) return;
+    var m = rotate(S.cur.m), kicks = [[0,0],[-1,0],[1,0],[0,-1],[-2,0],[2,0],[-1,-1],[1,-1]];
+    for (var i = 0; i < kicks.length; i++){
+      if (!hits(m, S.cur.x + kicks[i][0], S.cur.y + kicks[i][1])){
+        S.cur.m = m; S.cur.x += kicks[i][0]; S.cur.y += kicks[i][1]; touched(); moved(); return;
+      }
+    }
+  }
+  function ghostY(){
+    var y = S.cur.y;
+    while (!hits(S.cur.m, S.cur.x, y + 1)) y++;
+    return y;
+  }
+  function drop(){
+    if (!live()) return;
+    if (calm()) return main();
+    if (ask()) return;
+    var y = ghostY();
+    S.score += 2 * (y - S.cur.y);
+    S.cur.y = y; lock();
+  }
+  function lock(){
+    var c = S.cur, m = c.m;
+    for (var y = 0; y < m.length; y++) for (var x = 0; x < m.length; x++){
+      if (m[y][x] && c.y + y >= 0) S.board[c.y + y][c.x + x] = c.t + 1;
+    }
+    var full = [];
+    for (y = 0; y < ROWS; y++) if (S.board[y].every(function(v){ return v; })) full.push(y);
+    var cleared = full.length;
+    if (cleared){
+      S.board = S.board.filter(function(r, i){ return full.indexOf(i) < 0; });
+      while (S.board.length < ROWS){
+        var r = []; for (x = 0; x < COLS; x++) r.push(0);
+        S.board.unshift(r);
+      }
+      var pts = [0,100,300,500,800][cleared] * S.level;
+      S.score += pts;
+      S.lines += cleared;
+      if (!calm()) S.level = Math.floor(S.lines / 10) + 1;
+      buzz(cleared === 4 ? [30,40,60] : 18);
+      celebrate(full, pts);
+    }
+    if (calm()){
+      var left = S.board.filter(function(r){ return r.some(Boolean); }).length;
+      if (cleared && !left){ if (S.warm === 0){ try { localStorage.setItem('blockfall-su', '1'); } catch (e) {} } if (S.warm < 9) S.warm++; if (S.warm > 3) S.warm = 9; if (window.KIT && S.warm > 3) KIT.fin(1); }
+      if (left < 2 && !(S.plan.length && left)) mend();
+    }
+    spawn();
+    hud();
+  }
+  function interval(){ return EASY ? Math.max(300, 1300 - (S.level - 1) * 70) : Math.max(70, 800 - (S.level - 1) * 70); }
+
+  function celebrate(rows, pts){
+    var n = rows.length, parts = [];
+    var count = n === 4 ? 90 : n === 3 ? 36 : n === 2 ? 14 : calm() ? 10 : 0;
+    for (var i = 0; i < count; i++){
+      parts.push({
+        x: Math.random() * COLS, y: rows[i % n] + .5,
+        vx: (Math.random() - .5) * (n === 4 ? .016 : .01),
+        vy: -Math.random() * (n === 4 ? .02 : .012) - .003,
+        c: n === 4 && i % 3 === 0 ? '#ffd866' : COLOURS[i % COLOURS.length],
+        s: .18 + Math.random() * .22
+      });
+    }
+    fx = {rows:rows, n:n, t:0, parts:parts};
+    if (n === 4){
+      var w = $('well'); w.classList.remove('quad'); w.classList.remove('slam'); void w.offsetWidth; w.classList.add('quad');
+    }
+  }
+  function paintFx(dt){
+    if (!fx) return;
+    fx.t += dt;
+    var w = COLS * cell, a = 1 - fx.t / (fx.n === 4 ? 520 : 260);
+    if (a > 0){
+      ctx.globalAlpha = a * (fx.n === 4 ? .95 : .22);
+      ctx.fillStyle = fx.n === 4 ? '#ffd866' : '#e8f1ff';
+      fx.rows.forEach(function(r){ ctx.fillRect(0, r * cell, w, cell); });
+    }
+    var life = 1200, pa = 1 - fx.t / life;
+    if (pa > 0){
+      fx.parts.forEach(function(p){
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += .00004 * dt;
+        ctx.globalAlpha = pa; ctx.fillStyle = p.c;
+        ctx.fillRect(p.x * cell, p.y * cell, p.s * cell, p.s * cell);
+      });
+    }
+    ctx.globalAlpha = 1;
+    if (fx.t > life) fx = null;
+  }
+
+  function step(dt){
+    if (!live()) return;
+    if (calm()){
+      if (S.wait){ S.wait = Math.max(0, S.wait - dt); if (!S.wait) fall(); return; }
+      if (S.quick){ qAcc += dt; while (S.quick && qAcc >= QUICK){ qAcc -= QUICK; if (rest()) landed(); else S.cur.y++; } if (S.quick && rest()) landed(); return; }
+      if (!falls() || S.stop || S.land) return;
+      if (held){ S.dropAcc = 0; return; }
+      S.dropAcc += dt; if (S.dropAcc >= SLOW){ S.dropAcc = 0; if (rest()) landed(); else { S.cur.y++; if (rest()) landed(); } }
+      return;
+    }
+    // Classic rule: no landing timer. A grounded piece locks on the next gravity beat.
+    S.dropAcc += dt;
+    var iv = interval();
+    if (held){ S.dropAcc = 0; return; }   // easy touch: the piece waits while it is held
+    while (S.dropAcc >= iv){
+      S.dropAcc -= iv;
+      if (hits(S.cur.m, S.cur.x, S.cur.y + 1)){ lock(); return; }
+      S.cur.y++;
+    }
+  }
+
+  // A released drag carries on with the finger's velocity and slows under friction.
+  // It moves the piece cell by cell, never upward, and never locks it: landing starts a fresh beat.
+  function throwStep(dt){
+    if (!thrown) return;
+    if (!live()){ thrown = null; return; }
+    var t = thrown;
+    t.ax += t.vx * dt; t.ay += t.vy * dt;
+    while (t.ax >= cell){ if (move(1)) t.ax -= cell; else { t.ax = 0; t.vx = 0; } }
+    while (t.ax <= -cell){ if (move(-1)) t.ax += cell; else { t.ax = 0; t.vx = 0; } }
+    while (thrown && t.ay >= cell){
+      if (soft()) t.ay -= cell;
+      else if (t.vy > .2){ slam(); return; }   // still moving fast at impact: slam it home
+      else { t.ay = 0; t.vy = 0; }
+    }
+    t.vx *= Math.exp(-dt / t.tx); t.vy *= Math.exp(-dt / 380);
+    if (Math.abs(t.vx) < .06 && Math.abs(t.vy) < .06) thrown = null;
+  }
+
+  function slam(){
+    if (calm()){ thrown = null; return fall(); }
+    var w = $('well');
+    w.classList.remove('slam'); w.classList.remove('quad'); void w.offsetWidth; w.classList.add('slam');
+    buzz(14);
+    lock();
+  }
+
+  function buzz(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function getBest(){ try { return Number(localStorage.getItem('blockfall-best')) || 0; } catch (e) { return 0; } }
+  function saveBest(){ try { if (S.score > getBest()) localStorage.setItem('blockfall-best', String(S.score)); } catch (e) {} }
+
+  // Drawing
+  function round(c, x, y, w, h, r){ c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+  var tiles = {};   // each colour is drawn once, then copied
+  function tile(colour, s, c0){
+    var q = dpr * (c0 === nctx ? nextK : 1), k = colour + s + '/' + q, t = tiles[k]; if (t) return t;
+    t = tiles[k] = document.createElement('canvas'); t.width = t.height = Math.ceil(s * q);
+    var c = t.getContext('2d'), g = Math.max(1, s * .035), w = s - 2 * g, r = s * .17; c.scale(q, q);
+    c.fillStyle = colour; round(c, g, g, w, w, r); c.fill(); c.fillStyle = 'rgba(0,0,0,.34)'; c.fill();
+    c.fillStyle = colour; round(c, g, g, w, w * .88, r); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.34)'; round(c, s * .17, s * .12, s * .66, s * .1, s * .05); c.fill();
+    return t;
+  }
+  function block(c, x, y, s, colour, ghost){
+    if (ghost){
+      c.fillStyle = c.strokeStyle = colour; c.lineWidth = Math.max(1.5, s * .06);
+      round(c, x + s * .09, y + s * .09, s * .82, s * .82, s * .15);
+      c.globalAlpha = .2; c.fill(); c.globalAlpha = .85; c.stroke(); c.globalAlpha = 1;
+      return;
+    }
+    c.drawImage(tile(colour, s, c), x, y, s, s);
+  }
+  function paint(){
+    var w = COLS * cell, h = ROWS * cell;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,.075)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var x = 1; x < COLS; x++){ ctx.moveTo(x * cell + .5, 0); ctx.lineTo(x * cell + .5, h); }
+    for (var y = 1; y < ROWS; y++){ ctx.moveTo(0, y * cell + .5); ctx.lineTo(w, y * cell + .5); }
+    ctx.stroke();
+    for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++){
+      var v = S.board[y][x];
+      if (v) block(ctx, x * cell, y * cell, cell, COLOURS[v - 1]);
+    }
+    if (S.aim && S.cur && !S.over && calm()){   // the hole, lit up
+      ctx.globalAlpha = .45 + .3 * Math.sin(Date.now() / 260); ctx.strokeStyle = ctx.fillStyle = '#ffd866'; ctx.lineWidth = Math.max(2, cell * .1);
+      S.aim.forEach(function(p){ round(ctx, p[0] * cell + 3, p[1] * cell + 3, cell - 6, cell - 6, cell * .15); ctx.stroke(); }); ctx.globalAlpha = 1;
+    }
+    if (S.cur && !S.over){
+      var c = S.cur, gy = ghostY(), col = COLOURS[c.t], lo = 99, hi = -1, top = 0;
+      // a faint light under the piece shows which columns it will come down in
+      for (y = 0; y < c.m.length; y++) for (x = 0; x < c.m.length; x++) if (c.m[y][x]){ lo = Math.min(lo, x); hi = Math.max(hi, x); top = y; }
+      ctx.fillStyle = 'rgba(255,255,255,.055)'; ctx.fillRect((c.x + lo) * cell, (c.y + top + 1) * cell, (hi - lo + 1) * cell, Math.max(0, (gy - c.y) * cell));
+      for (y = 0; y < c.m.length; y++) for (x = 0; x < c.m.length; x++){
+        if (!c.m[y][x]) continue;
+        if (gy !== c.y && gy + y >= 0){
+          if (sure){ ctx.fillStyle = '#ffd866'; ctx.fillRect((c.x + x) * cell - 3, (gy + y) * cell - 3, cell + 6, cell + 6); }
+          block(ctx, (c.x + x) * cell, (gy + y) * cell, cell, col, !sure);
+        }
+      }
+      for (y = 0; y < c.m.length; y++) for (x = 0; x < c.m.length; x++){
+        if (c.m[y][x] && c.y + y >= 0){
+          if (held || (calm() && S.land)){ ctx.fillStyle = held ? 'rgba(255,204,0,.55)' : 'rgba(255,255,255,.75)'; ctx.fillRect((c.x + x) * cell - 3, (c.y + y) * cell - 3, cell + 6, cell + 6); }   // the held piece glows
+        }
+      }
+      for (y = 0; y < c.m.length; y++) for (x = 0; x < c.m.length; x++){
+        if (c.m[y][x] && c.y + y >= 0) block(ctx, (c.x + x) * cell, (c.y + y) * cell, cell, col);
+      }
+    }
+  }
+  var shownNext = -1;
+  function paintNext(){
+    if (shownNext === S.next) return;
+    shownNext = S.next;
+    var m = SHAPES[S.next], s = 15, W = 64, H = 36; tiles = {};
+    nctx.setTransform(dpr * nextK, 0, 0, dpr * nextK, 0, 0);
+    nctx.clearRect(0, 0, W, H);
+    var minX = 9, maxX = -1, minY = 9, maxY = -1;
+    for (var y = 0; y < m.length; y++) for (var x = 0; x < m.length; x++) if (m[y][x]){
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+    var ox = (W - (maxX - minX + 1) * s) / 2, oy = (H - (maxY - minY + 1) * s) / 2;
+    for (y = minY; y <= maxY; y++) for (x = minX; x <= maxX; x++){
+      if (m[y][x]) block(nctx, ox + (x - minX) * s, oy + (y - minY) * s, s, COLOURS[S.next]);
+    }
+  }
+  function hud(){
+    $('score').textContent = S.score;
+    $('lines').textContent = S.lines;
+    paintNext();
+    label(); $('level').textContent = lv; $('b-rot').hidden = turned(); document.documentElement.classList.toggle('calm', calm()); document.documentElement.classList.toggle('choosing', !$('lvs').hidden); $('pad').classList.toggle('rail-off', !$('lvs').hidden); document.documentElement.classList.toggle('turned', turned());
+    var o = $('over'), show = (!S.started || S.paused || S.over || confirmReset) && $('lvs').hidden;
+    o.hidden = !show;
+    $('pause').style.visibility = S.started && !S.over && !calm() && $('lvs').hidden ? 'visible' : 'hidden';
+    $('reset').style.visibility = S.started && $('lvs').hidden ? 'visible' : 'hidden';
+    $('over-btn2').hidden = !confirmReset;
+    $('pause').textContent = S.paused ? 'Resume' : 'Pause';
+    if (!show) return;
+    var best = getBest();
+    if (confirmReset){
+      $('over-title').textContent = 'Start over?';
+      $('over-text').textContent = 'Your score of ' + S.score + ' will be lost.';
+      $('over-btn').textContent = 'No, keep playing'; $('over-btn2').textContent = 'Yes, start over';
+    } else if (S.over){
+      $('over-title').textContent = 'Stacked out';
+      $('over-text').textContent = 'Score ' + S.score + (best ? ' · best ' + best : '');
+      $('over-btn').textContent = 'Play again';
+    } else if (S.paused){
+      $('over-title').textContent = 'Paused';
+      $('over-text').textContent = 'Score ' + S.score;
+      $('over-btn').textContent = 'Resume';
+    } else {
+      $('over-title').textContent = window.KIT ? KIT.who.blocs || (fr ? 'Les blocs' : 'Blockfall') : 'Blockfall';
+      $('over-text').textContent = 'Fill a row to clear it. The stack must not reach the top.' + (best ? ' Best ' + best + '.' : '');
+      $('over-btn').textContent = 'Start';
+    }
+  }
+  function size(){
+    var w = wrapEl.clientWidth, h = wrapEl.clientHeight;
+    if (!w || !h) return;
+    cell = Math.max(6, Math.floor(Math.min((w - 12) / COLS, (h - 12) / ROWS)));
+    dpr = window.devicePixelRatio || 1;
+    canvas.style.width = COLS * cell + 'px'; canvas.style.height = ROWS * cell + 'px';
+    canvas.width = Math.round(COLS * cell * dpr); canvas.height = Math.round(ROWS * cell * dpr);
+    nextK = Math.max(1.2, Math.min(2.6, ($('next').parentNode.clientWidth - 20) / 64));   // the next piece, bigger on the iPad
+    nextC.style.width = 64 * nextK + 'px'; nextC.style.height = 36 * nextK + 'px';
+    nextC.width = Math.round(64 * nextK * dpr); nextC.height = Math.round(36 * nextK * dpr);
+    shownNext = -1;
+    if (S){ paint(); paintNext(); }
+  }
+  function frame(t){
+    var dt = Math.min(100, t - (last || t)); last = t;
+    var wasOver = S.over, sc = S.score;
+    throwStep(dt);
+    step(dt);
+    paint();
+    paintFx(dt);
+    if (S.over !== wasOver || S.score !== sc) hud(); else label();
+    requestAnimationFrame(frame);
+  }
+
+  // Controls
+  function act(a){
+    if (a !== 'drop') sure = false;
+    if (a === 'left') move(-1);
+    else if (a === 'right') move(1);
+    else if (a === 'rot') turn();
+    else if (a === 'down') soft();
+    else if (a === 'drop'){ drop(); buzz(10); }
+  }
+  var rep = null;
+  function stopRep(){ if (rep){ clearTimeout(rep.t); clearInterval(rep.i); rep = null; } }
+  $('pad').addEventListener('pointerdown', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    e.preventDefault();
+    var a = b.dataset.act; stopRep();
+    if (EASY && a === lastAct && Date.now() - lastTap < (a === 'drop' ? 500 : 200)) return;   // a hand that shakes: the same button twice is one press; another button always counts
+    lastTap = Date.now(); lastAct = a; act(a);
+    if (EASY && a !== 'left' && a !== 'right') return;
+    if (a === 'left' || a === 'right' || a === 'down'){
+      rep = {t:setTimeout(function(){ rep.i = setInterval(function(){ act(a); }, EASY ? 170 : 55); }, EASY ? 600 : 180), i:null};
+    }
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(n){ $('pad').addEventListener(n, stopRep); });
+  $('pad').addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+  var g = null;
+  canvas.addEventListener('pointerdown', function(e){
+    if (!live()) return;
+    if (EASY) return;   // easy touch has its own way of dragging, below
+    thrown = null;
+    g = {x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, t:Date.now(), moved:false, id:e.pointerId,
+         tr:[{x:e.clientX, y:e.clientY, t:Date.now()}], sm:[]};
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener('pointermove', function(e){
+    if (!g) return;
+    var now = Date.now();
+    g.tr.push({x:e.clientX, y:e.clientY, t:now});
+    while (g.tr.length > 2 && now - g.tr[0].t > 110) g.tr.shift();
+    var dx = e.clientX - g.lx, dy = e.clientY - g.ly;
+    while (dx >= cell){ if (move(1)) g.sm.push({t:now, d:1}); g.lx += cell; dx -= cell; g.moved = true; }
+    while (dx <= -cell){ if (move(-1)) g.sm.push({t:now, d:-1}); g.lx -= cell; dx += cell; g.moved = true; }
+    while (dy >= cell){ soft(); g.ly += cell; dy -= cell; g.moved = true; }
+  });
+  canvas.addEventListener('pointerup', function(e){
+    if (!g) return;
+    var dt = Date.now() - g.t, dx = e.clientX - g.x, dy = e.clientY - g.y, p = g; g = null;
+    // A fingertip rolls as it lifts. Sideways steps made in the last instant of a slow drag are slips, so take them back.
+    if (live() && p.sm.length){
+      var upT = Date.now(), t0 = p.tr[0], t1 = p.tr[p.tr.length - 1], sp = t1.t - t0.t;
+      var slow = sp <= 0 || Math.abs(t1.x - t0.x) / sp < .4;
+      for (var k = p.sm.length - 1; slow && k >= 0 && upT - p.sm[k].t < 90; k--){
+        if (!move(-p.sm[k].d)) break;
+      }
+    }
+    if (!p.moved && dt < 400 && Math.abs(dx) < 10 && Math.abs(dy) < 10) turn();
+    else if (live()){
+      // Throw: downward only. No sideways inertia; a sideways release leaves the piece where it is.
+      var now = Date.now(), a = p.tr[0], b = p.tr[p.tr.length - 1], span = b.t - a.t;
+      if (span > 15 && now - b.t < 70){
+        var vx = (b.x - a.x) / span, vy = (b.y - a.y) / span;
+        if (vy > .35 && vy > Math.abs(vx)){
+          thrown = {vx:0, vy:vy, ax:0, ay:Math.max(0, e.clientY - p.ly), tx:240};
+        }
+      }
+    }
+    hud();
+  });
+  canvas.addEventListener('pointercancel', function(){ g = null; });
+
+  // Easy touch: grab anywhere on or beside the board and the piece follows the finger, left, right and down.
+  // A step needs most of a square, so a trembling hand does not move it. A short touch that moves nothing turns the piece.
+  // No throwing: letting go only lets the piece fall again.
+  if (EASY){
+    wrapEl.style.touchAction = 'none';
+    wrapEl.addEventListener('pointerdown', function(e){
+      if (!live() || held || e.target.closest('button')) return;
+      e.preventDefault();
+      sure = false; held = {id:e.pointerId, x:e.clientX, y:e.clientY, t:Date.now(), cx:0, cy:0, moved:false, log:[]};
+      try { wrapEl.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    wrapEl.addEventListener('pointermove', function(e){
+      if (!held || e.pointerId !== held.id) return;
+      if (!live()){ held = null; return; }
+      var h = held, dx = (e.clientX - h.x) / cell, dy = (e.clientY - h.y) / cell, now = Date.now(), a;
+      while (Math.abs(dx - h.cx) > .7){
+        a = dx > h.cx ? 1 : -1;
+        if (!move(a)){ h.x = e.clientX - h.cx * cell; break; }   // against a wall or a block: the finger can go on without a debt
+        h.cx += a; h.moved = true; h.log.push({t:now, d:a});
+      }
+      while (dy - h.cy > .8){
+        if (!soft()){ h.y = e.clientY - h.cy * cell; break; }
+        h.cy++; h.moved = true;
+      }
+      if (dy < h.cy - .5) h.y = e.clientY - (h.cy - .5) * cell;   // a finger that goes back up can pull down again at once
+    });
+    var letGo = function(e){
+      if (!held || e.pointerId !== held.id) return;
+      var h = held, now = Date.now(), k = h.log.length - 1; held = null;
+      if (!live() || e.type !== 'pointerup') return;
+      // one sideways step made as the finger lifts is a slip: take it back
+      if (k > 0 && now - h.log[k].t < 90 && h.log[k].d !== h.log[k - 1].d) move(-h.log[k].d);
+      if (!h.moved && now - h.t < 600 && now - lastTap > 250){ lastTap = now; turn(); }
+      hud();
+    };
+    wrapEl.addEventListener('pointerup', letGo); wrapEl.addEventListener('pointercancel', letGo);
+  }
+
+  // Pat's one tip, the first time she starts a game
+  if (window.KIT && (fr || KIT.who.blocs)) { document.title = document.querySelector('h1').textContent = $('over-title').textContent = KIT.who.blocs || 'Les blocs'; }
+  function tip(){ if (!calm() && fr) say('Pèse sur Drop, pis la pièce descend jusqu’en bas d’un coup.', 'bf-drop'); }
+  // choosing a level: five big buttons over the game. Each level keeps its own game.
+  function openLevels(){
+    if (live() || (S.started && !S.over)) S.held = true;
+    if (live()) S.paused = true;
+    $('lvs').hidden = false; $('lvo').hidden = !(S.started && !S.over);
+    [].forEach.call($('lvl').children, function(b, i){ b.classList.toggle('cur', i + 1 === lv); }); hud();
+  }
+  function closeLevels(){ $('lvs').hidden = true; S.paused = false; confirmReset = false; last = 0; hud(); }
+  function kept(n){ try { var g = JSON.parse(localStorage.getItem('blockfall-now-' + n)); return good(g) && g.started && !g.over ? g : null; } catch (e) { return null; } }
+  function good(d){ return d && d.board && d.board.length === ROWS && d.cur && d.cur.m; }
+  function setLevel(n){
+    if (n === lv && S.started && !S.over) return closeLevels();
+    if (n !== lv && S.started && !S.over){ S.paused = false; try { localStorage.setItem('blockfall-now-' + lv, JSON.stringify(S)); } catch (e) {} }
+    var g = n !== lv && kept(n); lv = n; try { localStorage.setItem('blockfall-lv', String(n)); if (n !== S.lv) localStorage.removeItem('blockfall-now-' + n); } catch (e) {}
+    fx = null; thrown = held = null; confirmReset = false; shownNext = -1;
+    if (g){ S = g; S.paused = false; if (falls() && !S.land) S.stop = true; } else { fresh(); S.started = true; tip(); }
+    $('lvs').hidden = true; last = 0; hud();
+  }
+  $('lvh').textContent = T.pick; $('lvo').textContent = T.back; $('lvk').textContent = T.level; $('lvc').textContent = T.change;
+  $('lvl').innerHTML = T.lv.map(function(t, i){ return '<button type="button"><b>' + (i + 1) + '</b><span>' + t[0] + '<br>' + t[1] + '</span></button>'; }).join('');
+  [].forEach.call($('lvl').children, function(b, i){ b.addEventListener('click', function(){ setLevel(i + 1); }); });
+  $('lvo').addEventListener('click', closeLevels); $('lvb').addEventListener('click', openLevels);
+  $('over-btn').addEventListener('click', function(){
+    if (confirmReset){ confirmReset = false; S.paused = false; }
+    else if (S.over){ fx = null; fresh(); S.started = true; tip(); }
+    else if (S.paused) S.paused = false;
+    else { S.started = true; tip(); }
+    last = 0; hud();
+  });
+  $('over-btn2').addEventListener('click', function(){
+    confirmReset = false; fx = null; fresh(); last = 0; hud();
+  });
+  $('reset').addEventListener('click', function(){
+    if (!S.started) return;
+    if (S.over){ fx = null; fresh(); }
+    else { confirmReset = true; S.paused = true; }
+    last = 0; hud();
+  });
+  $('pause').addEventListener('click', function(){
+    if (!S.started || S.over) return;
+    confirmReset = false;
+    S.paused = !S.paused; last = 0; hud();
+  });
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden && live()){ if (!calm()) S.paused = true; else if (falls() && !S.land && !S.quick && !S.wait) S.stop = true; hud(); }
+  });
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if (k === 'ArrowLeft') act('left'); else if (k === 'ArrowRight') act('right');
+    else if (k === 'ArrowUp') act('rot'); else if (k === 'ArrowDown') act('down');
+    else if (k === ' ') act('drop'); else if (k === 'p' || k === 'P') $('pause').click();
+    else return;
+    e.preventDefault();
+  });
+  // the arcade calls this when she opens the rules
+  window.ARCADE_PAUSE = function(){ if (live()){ if (!calm()) S.paused = true; else if (falls() && !S.land && !S.quick && !S.wait) S.stop = true; last = 0; hud(); } };
+
+  // The arcade copies the pad buttons in this order. In the phone's bottom row the left arrow must be left of the right
+  // arrow with either hand (the row is reversed for the left hand); Drop stays last, nearest her hand.
+  function order(){
+    if (!(window.KIT && KIT.railed)) return;
+    var column = parent.matchMedia('(orientation:landscape) and (min-width:900px),(orientation:portrait) and (min-width:700px)').matches;
+    document.documentElement.classList.toggle('beside', column); document.documentElement.classList.toggle('upright', column && parent.innerHeight > parent.innerWidth);
+    var ids = column ? ['b-rot','b-left','b-right','b-drop'] : KIT.hand === 'left' ? ['b-rot','b-right','b-left','b-drop'] : ['b-rot','b-left','b-right','b-drop'];
+    var now = [].map.call($('pad').children, function(b){ return b.id; }).filter(function(id){ return id !== 'b-down'; });
+    if (now.join() !== ids.join()) ids.forEach(function(id){ $('pad').appendChild($(id)); });
+  }
+  if (window.KIT) { $('b-rot').dataset.railLabel = '\u21BB ' + (KIT.lang === 'en' ? 'Turn' : 'Tourne'); $('b-left').setAttribute('data-rail-on', ''); $('b-right').setAttribute('data-rail-on', ''); }
+  order(); window.addEventListener('resize', order);
+  window.addEventListener('resize', size);
+  if (window.ResizeObserver) new ResizeObserver(size).observe(wrapEl);
+
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
+  new MutationObserver(tint).observe(document.documentElement, {attributes:true, attributeFilter:['data-skin']});
+  function start(data){
+    tint();
+    var first = false; try { lv = Number(localStorage.getItem('blockfall-lv')) || 0; } catch (e) {}
+    if (!(lv >= 1 && lv <= 5)){ first = true; lv = 5; }   // before the levels there was only the ordinary game
+    if (good(data) && (data.lv || 5) === lv){
+      S = data; S.lv = lv;
+      if (S.started && !S.over){ if (!calm()) S.paused = true; else { S.paused = false; if (falls() && !S.land && !S.quick && !S.wait) S.stop = true; } }
+    }
+    else fresh();
+    size(); hud();
+    if (first || !S.started || S.over){ openLevels(); if (first) [].forEach.call($('lvl').children, function(b, i){ b.classList.toggle('cur', !i); }); }
+    requestAnimationFrame(frame);
+  }
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(function(){ return S; });
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+<style>
+/* Inside the arcade the buttons are in the rail. The numbers and the next piece are cards beside the well. The well is dark in every look: the blocks shine on it. */
+html.railed.g-blockfall{--bw:#0c2f2d;--numb:var(--n-tile,rgba(6,38,36,.62));--wid:min(100vw - 116px,(100vh - 8px)/2);--info:92px;background:transparent}
+html.railed body{background:transparent!important}
+html.railed header,html.railed .pad,html.railed .help{display:none!important}
+html.railed .app{max-width:none!important;height:100%;margin:0;padding:4px;display:grid;justify-content:center;align-content:center;gap:0 12px;
+  grid-template-columns:var(--wid) var(--info);grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:"well next" "well score" "well lines" "well level" "well ."}
+html.railed[data-hand=right] .app{grid-template-columns:var(--info) var(--wid);grid-template-areas:"next well" "score well" "lines well" "level well" ". well"}
+html.railed .wrap{grid-area:well;width:var(--wid);height:min(100vh - 8px,var(--wid)*2);min-width:0;flex:none}
+html.railed .well{border:6px solid var(--bw);background:var(--bw);border-radius:16px;overflow:hidden;box-shadow:0 0 0 2px var(--k-line),0 10px 30px rgba(0,0,0,.22)}
+html.railed .stats{display:contents}
+html.railed .stats > div{grid-area:score;border:0;background:var(--numb);padding:7px 4px;text-align:center}
+html.railed .stats > div:nth-child(1){border-radius:14px 14px 0 0}
+html.railed .stats > div:nth-child(2){grid-area:lines}
+html.railed .stats > div:nth-child(3){grid-area:level;border-radius:0 0 14px 14px}
+html.railed .stats > .next{grid-area:next;align-items:center;border-radius:14px;margin-bottom:12px;padding:8px 4px 10px}
+html.railed .k{font-size:16px!important;font-weight:600;color:var(--k-dim)}
+html.railed .v{font-size:32px;line-height:1.02;color:var(--k-ink)}
+html.railed .stats > .next{background:var(--bw)}html.railed .next .k{color:#e5e9f0}
+html.railed .over{gap:20px;padding:16px;background:rgba(18,22,28,.86)!important;color:#fff}
+html.railed .over h2{font-size:clamp(34px,8vw,54px);text-transform:none;letter-spacing:0;color:#fff}
+html.railed .over p{color:#e5e9f0;font-size:clamp(17px,3.4vw,23px)!important;line-height:1.35;max-width:21ch}
+html.railed .over button{min-height:72px;width:min(100%,280px);font-size:24px!important;touch-action:none}
+html.railed .over .ghost{color:#fff!important;border-color:#fff!important}
+@media (min-width:600px){
+  html.railed.g-blockfall{--info:clamp(170px,19vw,220px)}
+  html.railed .app{gap:0 18px;padding:10px 8px}
+  html.railed .stats > div{padding:12px 8px}
+  html.railed .stats > .next{padding:14px 8px 18px;margin-bottom:18px}
+  html.railed .k{font-size:22px!important}
+  html.railed .v{font-size:52px}
+}
+/* the iPad on its side (beside: the arcade's buttons are beside the game): the numbers, the well, and the buttons right after */
+@media (min-width:600px){html.railed.g-blockfall.beside{--info:clamp(150px,30vw,220px);--wid:min(100vw - var(--info) - 34px,(100vh - 20px)/2)}
+/* the iPad upright: the well in the middle, the numbers on one side, the next piece on the other, the buttons under it */
+  html.railed.g-blockfall:not(.beside){--info:clamp(150px,20vw,210px);--wid:min(100vw - 2*var(--info) - 52px,(100vh - 20px)/2)}
+  html.railed:not(.beside) .app{grid-template-rows:auto auto auto minmax(0,1fr);grid-template-columns:var(--info) var(--wid) var(--info)!important;grid-template-areas:"next well score" "next well lines" "next well level" ". well ."}
+  html.railed[data-hand=right]:not(.beside) .app{grid-template-areas:"score well next" "lines well next" "level well next" ". well ."}
+  html.railed:not(.beside) .stats > .next{align-self:start}
+}
+/* a very low frame (a phone on its side) */
+@media (max-height:480px){
+  html.railed .stats > div{padding:4px}html.railed .k{font-size:16px!important}html.railed .v{font-size:30px}html.railed .stats > .next{padding:6px 4px;margin-bottom:8px}
+  html.railed.g-blockfall:not(.beside){--info:120px;--wid:calc((100vh - 20px)/2)}
+}
+@media (max-height:320px){
+  html.railed.g-blockfall{--info:120px;--wid:calc((100vh - 8px)/2)}
+  html.railed .stats > div{padding:1px 4px}html.railed .k{font-size:14px!important}html.railed .v{font-size:22px}html.railed .stats > .next{padding:4px;margin-bottom:6px}
+  html.railed .over{position:fixed;z-index:5;gap:8px;padding:6px}html.railed .over h2{font-size:26px}html.railed .over p{display:none}html.railed .over button{min-height:48px}
+}
+/* an iPad upright: the numbers in a row, then the board under them, down to the foot of the big button */
+html.railed.g-blockfall.beside.upright{--strip:104px;--wid:min(100vw - 20px,(100vh - var(--strip) - 42px)/2)}
+html.railed.beside.upright .app{padding:12px 8px 18px;gap:12px 10px;justify-content:center;align-content:end;grid-template-columns:repeat(4,calc((var(--wid) - 30px)/4))!important;grid-template-rows:var(--strip) auto!important;grid-template-areas:"next score lines level" "well well well well"!important}
+html.railed.beside.upright.turned .app{grid-template-columns:repeat(3,calc((var(--wid) - 20px)/3))!important;grid-template-areas:"score lines level" "well well well"!important}
+html.railed.beside.upright .stats > div{margin:0!important;border-radius:14px!important;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;overflow:hidden}
+html.railed.beside.upright .stats > .next{align-self:stretch}html.railed.beside.upright.turned .stats > .next{display:none}html.railed.beside.upright .k{font-size:18px!important}html.railed.beside.upright .v{font-size:clamp(30px,7vw,46px)}
+html.railed.beside.upright #lvb{display:grid;grid-template:"k v" auto "c c" auto / auto auto;gap:0 8px;align-content:center;justify-content:center;align-items:center}
+html.railed.beside.upright #lvb .k{grid-area:k}html.railed.beside.upright #lvb .v{grid-area:v}html.railed.beside.upright #lvb .ch{grid-area:c;font-size:clamp(13px,2.7vw,17px);text-align:center;white-space:nowrap}
+/* the level: a card that is also a button */
+#lvb{cursor:pointer}
+html.railed #lvb{background:var(--k-acc)!important;color:var(--k-onacc);border-radius:14px!important;margin-top:12px;box-shadow:0 4px 0 rgba(0,0,0,.28);touch-action:manipulation}
+html.railed #lvb .k,html.railed #lvb .v,html.railed #lvb .ch{color:var(--k-onacc)!important}
+#lvb .ch{font-size:15px;font-weight:600}html.railed .stats > div:nth-child(2){border-radius:0 0 14px 14px}
+html.turned .stats > .next{display:none}
+#lvs{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:10px;overflow:auto}html.choosing .app{visibility:hidden}html.choosing #lvs{visibility:visible}#lvs[hidden]{display:none}
+#lvx{width:100%;max-width:600px;display:flex;flex-direction:column;gap:12px;margin:auto}
+#lvs h2{margin:0 0 4px;text-align:center;font-family:Barlow,sans-serif;font-weight:700;font-size:32px;letter-spacing:0;text-transform:none;color:var(--k-ink)}
+#lvl{display:flex;flex-direction:column;gap:12px}
+#lvs button{border:0;border-radius:18px;min-height:clamp(62px,12.5vh,112px);width:100%;background:var(--n-tile,var(--k-card));color:var(--n-tileink,#111);font:600 clamp(16px,4vw,25px)/1.18 Barlow,sans-serif;letter-spacing:0;text-transform:none;text-align:left;display:flex;align-items:center;gap:18px;padding:6px 20px;box-shadow:0 5px 0 rgba(0,0,0,.28);cursor:pointer;touch-action:manipulation}
+#lvs button b{font-size:clamp(38px,8vw,60px);line-height:1;min-width:.7em;text-align:center}#lvs button.cur{background:var(--k-acc);color:var(--k-onacc)}
+#lvs #lvo{justify-content:center;text-align:center;min-height:58px;background:transparent;color:var(--k-ink);box-shadow:none;border:2px solid var(--k-ink)}#lvs #lvo[hidden]{display:none}
+@media(max-height:480px) and (max-width:559px){#lvs{padding:4px 10px}#lvs h2{font-size:21px;margin:0 0 4px}#lvl{gap:6px}#lvs button{min-height:54px;padding-top:4px;padding-bottom:4px;margin:0 0 6px}}@media(max-height:480px) and (min-width:560px){#lvl{display:grid;grid-template-columns:1fr 1fr;gap:8px}#lvs button{min-height:52px;font-size:15px}#lvs button b{font-size:30px}#lvs h2{font-size:22px}}
+</style>
+</body>
+</html>
